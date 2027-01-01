@@ -1,0 +1,4 @@
+# exported entries are private data
+years-*.json
+years.json
+.vercel

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Years Calendar</title>
+<script>(function(){var t;try{t=localStorage.getItem('years-theme')}catch(e){}   // before the first paint, so nothing flashes
+document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})();</script>
+<style>
+/* JetBrains Mono for labels, dates, numbers; Instrument Sans for content;
+   one accent. The theme follows the system until the pill sets an explicit choice. */
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;src:url(fonts/jetbrains-mono-latin.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans-latin.woff2) format("woff2")}
+:root{--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;--gut:32px;--gap:0px;
+color-scheme:light;--bg:oklch(0.97 0.004 60);--panel:oklch(0.94 0.008 60);--panel2:oklch(0.895 0.011 60);--text:oklch(0.24 0.008 60);
+--dim:oklch(0.46 0.01 60);--faint:oklch(0.62 0.01 60);--rule:oklch(0.87 0.006 60);--accent:oklch(0.58 0.14 35);--pos:oklch(0.52 0.13 150);--warn:oklch(0.64 0.14 85);
+/* the table: weekday, weekend, weekend of a neighbouring year; colours of personal and holidays; how strong an entry colours its days and its bar */
+--cell:oklch(0.99 0.002 60);--we:oklch(0.94 0.008 60);--outwe:oklch(0.952 0.006 60);--personal:oklch(0.74 0.15 90);--holidays:oklch(0.55 0.16 255);
+--tint:30%;--tinthover:42%;--bar:62%;--barhover:74%;--ontint:var(--dim)}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c0b0b;--panel:#161414;--panel2:#1d1a1a;--text:oklch(0.94 0.008 60);--dim:oklch(0.66 0.012 60);
+--faint:oklch(0.54 0.012 60);--rule:oklch(0.27 0.008 60);--accent:oklch(0.69 0.135 35);--pos:oklch(0.76 0.13 150);--warn:oklch(0.87 0.16 95);
+--cell:oklch(0.21 0.006 60);--we:oklch(0.165 0.005 60);--outwe:oklch(0.125 0.004 60);--personal:oklch(0.8 0.14 90);--holidays:oklch(0.7 0.14 250);
+--tint:24%;--tinthover:34%;--bar:48%;--barhover:60%;--ontint:oklch(0.82 0.01 60)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+/* the page fills the window: the lines share whatever height is left */
+main{max-width:2200px;margin:0 auto;min-height:100vh;padding:24px var(--gut) 16px;display:flex;flex-direction:column;gap:16px}
+/* header */
+.head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px 28px}   /* equal sides keep the view selector in the middle of the page */
+.head h1{margin:0;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-weight:700;font-size:26px;letter-spacing:-.02em;line-height:1}
+.head h1 .dot{width:12px;height:12px;border-radius:999px;background:var(--accent);flex:none;margin:0 4px 0 5px;
+box-shadow:0 0 0 5px color-mix(in oklch,var(--accent) 26%,transparent)}
+.sync{margin:10px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.yr{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;font-family:var(--mono)}
+.nav{display:flex;align-items:center;gap:12px}
+.yr b{font-weight:500;font-size:44px;line-height:1;letter-spacing:-.02em;min-width:4ch;text-align:center}
+.yr .step{width:36px;height:36px;border:1px solid var(--rule);border-radius:999px;color:var(--dim);font-size:16px;line-height:1}
+.yr .step:hover{border-color:var(--accent);color:var(--text)}
+.seg{display:flex;font-family:var(--mono);border:1px solid var(--rule);border-radius:999px;padding:2px}
+.seg button{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);border-radius:999px;padding:5px 13px}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{color:var(--text);background:color-mix(in oklch,var(--accent) 14%,transparent);box-shadow:0 0 0 1px var(--accent)}
+.toggle{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+border:1px solid var(--rule);border-radius:999px;padding:7px 14px}
+#themeLabel{min-width:3.8em;text-align:left}
+.toggle:hover{border-color:var(--accent);color:var(--text)}
+.toggle .dot{width:8px;height:8px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 3px color-mix(in oklch,var(--accent) 28%,transparent)}
+.note{font-size:15px;border-left:2px solid var(--warn);padding:2px 0 2px 12px;margin:0}
+/* filters, also the legend */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+border:1px solid var(--rule);border-radius:999px;padding:7px 14px}
+.pill:hover{border-color:var(--accent);color:var(--text)}
+.pill[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:color-mix(in oklch,var(--accent) 14%,transparent)}
+.pill .k{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:9px}
+.pill .n{color:var(--faint);margin-left:6px;letter-spacing:.04em}
+.filters .names{margin-left:auto}
+[data-kind="project"]{--c:var(--accent)}
+[data-kind="personal"]{--c:var(--personal)}
+[data-kind="course"]{--c:var(--pos)}
+[data-kind="special"]{--c:var(--dim)}
+[data-kind="holidays"]{--c:var(--holidays)}
+/* the year */
+.year{flex:1;display:flex}
+.lines{flex:1;min-width:0;display:flex;flex-direction:column}
+.line{flex:1 0 auto;display:grid;grid-template-columns:repeat(var(--cols,28),minmax(0,1fr))}
+/* the month names beside the days, each once */
+.axis{position:relative;flex:none;width:46px;font-family:var(--mono)}
+.axis .m{position:absolute;left:0;transform:translateY(-50%);font-weight:500;font-size:12.5px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.axis .m.now{color:var(--accent)}
+.day{grid-row:1/-1;min-width:0;display:flex;justify-content:center;align-items:flex-start;padding:5px 0 0;border:0 solid var(--rule);border-width:0 1px 1px 0;
+background:var(--cell);font-family:var(--mono);font-size:11.5px;line-height:1.1;color:var(--dim);user-select:none}
+.day:first-child{border-left-width:1px}
+.line:first-child .day{border-top-width:1px}
+.day.we{background:var(--we)}
+.day.past{color:var(--faint)}
+/* months: no such day in this month */
+.day.none{background:transparent}
+/* grid: days of the year before or after */
+.day.out{background:transparent;color:var(--faint)}
+.day.out.we{background:var(--outwe)}
+button.day:hover{background:color-mix(in oklab,var(--accent) 9%,var(--cell));color:var(--text)}
+/* days with an entry take its colour (see owner) */
+.day[data-kind]{background:color-mix(in oklab,var(--c) var(--tint),var(--cell));color:var(--ontint)}
+.day.we[data-kind]{background:color-mix(in oklab,var(--c) var(--tint),var(--we))}
+button.day[data-kind]:hover{background:color-mix(in oklab,var(--c) var(--tinthover),var(--cell));color:var(--text)}
+.day.today{background:color-mix(in oklab,var(--accent) 16%,var(--cell));color:var(--accent);font-weight:700}
+.day.today[data-kind]{background:color-mix(in oklab,var(--c) var(--tint),var(--cell));color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}
+.day.sel,.day.sel[data-kind],button.day.sel:hover{background:color-mix(in oklab,var(--accent) 24%,var(--cell));color:var(--text)}
+.day:focus-visible{outline-offset:-2px}
+/* an entry: coloured over its days; its name starts at its left edge and may run on past its end */
+.ent{z-index:1;cursor:grab;user-select:none;min-width:0;position:relative;display:block;margin:1px 0;text-align:left;font-size:12px;font-weight:500;line-height:16px}
+.ent .bar{position:absolute;top:0;bottom:0;left:0;width:calc((100% + var(--gap))*var(--f) - var(--gap));border-left:3px solid var(--c);border-radius:3px;
+background:color-mix(in oklab,var(--c) var(--bar),var(--bg))}
+.ent .t{position:relative;display:block;padding:0 2px 0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.ent.from .t{padding-left:5px}
+.ent.edge .t{margin-right:calc(4px - var(--gut))}   /* in the last column a name may use the page margin */
+.ent.from .bar{border-left-width:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.ent.on .bar{border-top-right-radius:0;border-bottom-right-radius:0}
+.ent:hover .bar{background:color-mix(in oklab,var(--c) var(--barhover),var(--bg))}
+/* both ends of an entry can be pulled; while dragging, a copy follows the mouse */
+.grip{position:absolute;top:0;bottom:0;width:min(8px,33%);cursor:ew-resize}
+.grip.a{left:-3px}.grip.z{right:0}
+.ent:hover .grip.z{border-right:3px solid var(--c);border-radius:0 3px 3px 0}
+.ent.held{visibility:hidden}
+.ent.ghost{z-index:3;pointer-events:none;align-self:start;height:16px;margin-bottom:-17px}
+.ent.ghost{background:var(--bg);border-radius:3px}
+html[data-drag="move"] *{cursor:grabbing!important}
+html[data-drag="from"] *,html[data-drag="to"] *{cursor:ew-resize!important}
+.tip{position:fixed;z-index:5;pointer-events:none;white-space:nowrap;background:var(--text);color:var(--bg);border-radius:4px;padding:4px 8px;font-family:var(--mono);font-size:11.5px}
+/* detail */
+dialog{border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--text);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:color-mix(in oklch,var(--bg) 70%,transparent);backdrop-filter:blur(3px)}
+#ask{width:min(400px,calc(100vw - 24px))}
+#dlg[open]~#ask::backdrop{background:color-mix(in oklch,var(--bg) 50%,transparent);backdrop-filter:none}   /* over the entry dialog, which has dimmed the page already */
+#ask h2{margin:0;font-size:18px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+#ask p{margin:0;color:var(--dim);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.dl{padding:24px 28px 22px;display:flex;flex-direction:column;gap:18px}
+.hd,.ftr{display:flex;align-items:center;gap:18px;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.hd .grow,.ftr .grow{flex:1}
+.hd button:hover,.ftr button:hover{color:var(--accent)}
+.ftr{padding-top:16px;border-top:1px solid var(--rule)}
+.ftr .pill{border-color:var(--accent);color:var(--text)}
+.dt{width:100%;background:transparent;border:0;border-bottom:1px solid var(--rule);font-size:24px;font-weight:500;padding:4px 0 10px;line-height:1.25}
+.dt:focus{outline:0;border-bottom-color:var(--accent)}
+.fld{display:flex;flex-direction:column;gap:7px;min-width:0}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills .pill{padding:5px 11px;font-size:11px}
+.fld input,.fld textarea{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45;resize:vertical}
+.fld input[type=date]{font-family:var(--mono);font-size:14px}
+.fld input:focus,.fld textarea:focus{outline:0;border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* footer */
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);line-height:1.6}
+.foot .io{display:flex;gap:18px}
+.foot button{text-transform:inherit;letter-spacing:inherit}
+.foot button:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* laptops: tighter spacing, so the year still fits one screen */
+@media (max-height:820px){main{padding-top:14px;padding-bottom:8px;gap:8px}.sync{margin-top:8px}}
+/* small screens: the year keeps its shape and scrolls sideways, the month names stay put */
+@media (max-width:1150px){.ent.edge .t{margin-right:0}.scroll{overflow-x:auto;margin:0 calc(var(--gut)*-1);padding:2px var(--gut) 8px 0}
+.year{width:1240px}
+.axis{position:sticky;left:0;z-index:4;background:var(--bg);width:calc(46px + var(--gut))}.axis .m{left:var(--gut)}}
+@media (max-width:1000px){.head{grid-template-columns:1fr auto}.seg{grid-area:2/1/3/-1;justify-self:center}}
+@media (max-width:760px){.head{grid-template-columns:1fr}.seg{grid-area:auto}.yr{justify-content:space-between}:root{--gut:16px}.head h1{font-size:22px}.yr b{font-size:34px}.dl{padding:20px 18px}.filters .names{margin-left:0}}
+.scroll{flex:1;display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div>
+      <h1><span class="dot"></span>years calendar</h1>
+      <p class="sync" id="sync"></p>
+    </div>
+    <div class="seg" id="view" role="group" aria-label="View">
+      <button data-view="months" title="One line per month (M)">months</button>
+      <button data-view="grid" title="Lines of four weeks, weekends under each other (G)">grid</button>
+    </div>
+    <div class="yr">
+      <div class="nav"><button class="step" id="prev" aria-label="Previous year" title="Previous year (←, ↑ or page up)">←</button>
+      <b id="year" aria-live="polite" title="T goes to this year"></b>
+      <button class="step" id="next" aria-label="Next year" title="Next year (→, ↓ or page down)">→</button></div>
+      <button class="toggle" id="theme" title="Light or dark"><span class="dot"></span><span id="themeLabel"></span></button>
+    </div>
+  </header>
+  <p class="note" id="note" hidden></p>
+  <nav class="filters" id="filters" aria-label="Filter by kind"></nav>
+  <div class="scroll"><div class="year"><div class="axis" id="axis" aria-hidden="true"></div><div class="lines" id="board"></div></div></div>
+  <footer class="foot">
+    <span>drag across days to plan something · drag an entry to move it, its ends to resize it · click to edit · ctrl+z to undo</span>
+    <div class="io">
+      <span title="Your entries stay on this device. Use export to keep a copy or to move them to another one.">saved in this browser only</span>
+      <button id="exp">↓ export</button>
+      <button id="imp">↑ import</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+  </footer>
+</main>
+<div class="tip" id="tip" hidden></div>
+<dialog id="dlg" aria-label="Entry"></dialog>
+<dialog id="ask" aria-labelledby="ask-t"></dialog>
+<script>
+(function(){
+// theme pill: system by default, remembers an explicit choice
+var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)'),label=document.getElementById('themeLabel');
+function set(t){r.dataset.theme=t;label.textContent=t}
+set(r.dataset.theme);
+mq.addEventListener('change',function(){var t;try{t=localStorage.getItem('years-theme')}catch(e){}if(!t)set(mq.matches?'dark':'light')});
+document.getElementById('theme').addEventListener('click',function(){var t=r.dataset.theme==='dark'?'light':'dark';set(t);
+  try{localStorage.setItem('years-theme',t)}catch(e){}});
+})();
+
+(function(){
+// An entry = {id,title,kind,from,to,note}. from/to are 'YYYY-MM-DD', both inclusive, and may cross months and years.
+var KINDS=['project','personal','course','special','holidays'],KEY='years-data';
+var MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),
+    DAYS='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+
+// --- dates: day arithmetic runs in UTC, so summer time never shifts a day
+function mk(y,m,d){return String(y).padStart(4,'0')+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function ts(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
+function plus(s,n){var d=new Date(ts(s)+n*864e5);return mk(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
+function diff(a,b){return Math.round((ts(b)-ts(a))/864e5)}
+function valid(s){return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(ts(s))&&plus(s,0)===s}
+function now(){var d=new Date();return mk(d.getFullYear(),d.getMonth(),d.getDate())}
+function week(s){var th=plus(s,3-(new Date(ts(s)).getUTCDay()+6)%7);return 1+Math.floor(diff(th.slice(0,4)+'-01-01',th)/7)} // ISO 8601
+function uid(){return 'y'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+// --- storage: the entries stay in this browser (localStorage) and are never sent anywhere
+function note(t){$('note').textContent=t||'';$('note').hidden=!t}
+function clean(list){return list.filter(function(e){return e&&valid(e.from)&&valid(e.to)&&String(e.title||'').trim()}).map(function(e){
+  return {id:String(e.id||uid()),title:String(e.title).trim(),kind:KINDS.indexOf(e.kind)<0?'special':e.kind,
+    from:e.from<e.to?e.from:e.to,to:e.from<e.to?e.to:e.from,note:String(e.note||'')}})}
+function load(){var raw=null;try{raw=localStorage.getItem(KEY);return raw?clean(JSON.parse(raw)):[]}catch(e){
+  if(raw)try{localStorage.setItem(KEY+'-unreadable',raw)}catch(x){}
+  note('Could not read the saved entries.'+(raw?' A copy was kept in this browser as “'+KEY+'-unreadable”.':''));return []}}
+function keep(){known=snap();try{localStorage.setItem(KEY,JSON.stringify(entries));note('')}catch(e){note('This browser did not save the change. Use export to keep a copy.')}}
+function save(){var s=step(known,snap());if(s){done.push(s);if(done.length>100)done.shift();undone=[]}store()}
+function store(){keep()}
+
+// --- undo: a step holds only the entries it changed, as [before, after] by id, so taking it back leaves changes from elsewhere alone
+var known={},done=[],undone=[];   // known = the entries as last kept, to see what a save changes
+function snap(){var m={};entries.forEach(function(e){m[e.id]=JSON.stringify(e)});return m}
+function step(a,b){var s={};Object.keys(Object.assign({},a,b)).forEach(function(id){if(a[id]!==b[id])s[id]=[a[id],b[id]]});return Object.keys(s).length?s:null}
+function undo(redo){
+  var s=(redo?undone:done).pop();if(!s)return;
+  (redo?done:undone).push(s);
+  var want=redo?1:0,cur=snap(),back=null,first=mk(year,0,1),last=mk(year,11,31);
+  Object.keys(s).forEach(function(id){if(cur[id]!==s[id][1-want])return;   // changed elsewhere since: stays as it is
+    var e=s[id][want]&&JSON.parse(s[id][want]);
+    entries=entries.filter(function(x){return x.id!==id});if(e){entries.push(e);back=back||e}});
+  store();
+  if(back&&(back.from>last||back.to<first))go(+back.from.slice(0,4));else render();
+  var el=back&&B.querySelector('.ent[data-id="'+CSS.escape(back.id)+'"]');if(el)el.focus()}
+
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function put(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+
+var entries=load(),today=now(),only=new Set((get('years-filter')||'').split(',').filter(function(k){return KINDS.indexOf(k)>=0})),cursor=null,names=get('years-titles')!=='off';
+// opens on this year; from December on, next year is the one being planned. A reload stays where you were.
+var year=+today.slice(0,4)+(today.slice(5,7)==='12'?1:0);
+try{year=+sessionStorage.getItem('years-year')||year}catch(e){}
+
+// --- drawing
+var ctx=document.createElement('canvas').getContext('2d');
+function width(t){ctx.font='500 12px "Instrument Sans",system-ui,sans-serif';return ctx.measureText(t).width}
+
+// Two views of the year, both made of lines {a: first day, z: last day, n: number of days}:
+// grid   = lines of 28 days, Monday to Sunday four times, so weekends stand under each other.
+//          The first and last line are filled up with days of the neighbouring years.
+// months = one line per month, the 1st always on the left.
+var COLS=28,col=40,rows=[],lines=[],view='grid';
+try{if(/^(months|continuous|classic)$/.test(localStorage.getItem('years-view')))view='months'}catch(e){}   // the last two are its former names
+function split(){
+  var a=mk(year,0,1),end=mk(year,11,31),dow=(new Date(ts(a)).getUTCDay()+6)%7,out=[];
+  if(view==='months'){COLS=31;return MON.map(function(_,m){var n=new Date(Date.UTC(year,m+1,0)).getUTCDate();return {a:mk(year,m,1),z:mk(year,m,n),n:n}})}
+  COLS=28;if(dow)a=plus(a,7-dow-COLS);
+  for(;a<=end;a=plus(a,COLS))out.push({a:a,z:plus(a,COLS-1),n:COLS});
+  return out}
+function lineOf(s){return lines.findIndex(function(l){return s>=l.a&&s<=l.z})}
+// Where one entry sits in a line: its days (s to t) and the columns it needs with its name (a to z), which always starts at its first day. Null if not in it.
+function seat(e,i){
+  var a=lines[i].a,z=lines[i].z;if(e.from>z||e.to<a)return null;
+  var s=1+(e.from<a?0:diff(a,e.from)),t=1+diff(a,e.to>z?z:e.to),o={e:e,s:s,t:t,a:s,z:t,from:e.from<a,on:e.to>z},w=width(e.title)+11;
+  if(names)o.z=Math.min(COLS,Math.max(t,Math.min(t+8,s+Math.ceil(w/col)-1)));
+  return o}
+// the first lane where nothing is in the way
+function lane(o,items){for(var i=0;items.some(function(p){return p.lane===i&&o.a<=p.z&&o.z>=p.a});i++);return i}
+function layout(i){var out=[];
+  entries.filter(function(e){return !only.size||only.has(e.kind)})
+    .sort(function(x,y){return x.from<y.from?-1:x.from>y.from?1:x.to>y.to?-1:x.to<y.to?1:0})
+    .forEach(function(e){var o=seat(e,i);if(o){o.lane=lane(o,out);out.push(o)}});
+  return out}
+// the entry that colours a day: where several overlap the shortest wins, so a course day shows inside a long project
+function owner(items,d,skip){var best=null,n=0;items.forEach(function(o){if(o.s>d||o.t<d||o.e.id===skip)return;
+  var k=diff(o.e.from,o.e.to);if(!best||k<n){best=o.e;n=k}});return best}
+function draw(o,cls){var t=esc(o.e.title);
+  return '<button class="ent'+(o.z===COLS?' edge':'')+(o.from?' from':'')+(o.on?' on':'')+(cls||'')+'" data-id="'+esc(o.e.id)+'" data-kind="'+o.e.kind+'" title="'+t+' · '+span(o.e)+'" style="grid-row:'+(o.lane+2)+
+    ';grid-column:'+o.a+'/'+(o.z+1)+';--f:'+(o.t-o.s+1)/(o.z-o.a+1)+'"><span class="bar">'+
+    (o.from?'':'<span class="grip a"></span>')+(o.on?'':'<span class="grip z"></span>')+'</span>'+(names?'<span class="t">'+t+'</span>':'')+'</button>'}
+
+function span(e){var n=diff(e.from,e.to)+1;return nice(e.from)+(n>1?' – '+nice(e.to)+' · '+n+' days':'')}
+function nice(s){return +s.slice(8)+' '+MON[+s.slice(5,7)-1]+' '+s.slice(0,4)}
+
+function render(){
+  today=now();
+  var first=mk(year,0,1),last=mk(year,11,31),total=diff(first,last)+1;
+  $('year').textContent=year;
+  $('sync').textContent=today<first?total+' days · starts in '+diff(today,first)+(diff(today,first)===1?' day':' days'):today>last?total+' days · done':
+    'day '+(diff(first,today)+1)+' of '+total+' · week '+week(today)+' · '+diff(today,last)+' left';
+  $('filters').innerHTML=KINDS.map(function(k){
+    var n=entries.filter(function(e){return e.kind===k&&e.from<=last&&e.to>=first}).length;
+    return '<button class="pill" data-kind="'+k+'" aria-pressed="'+only.has(k)+'"><span class="k"></span>'+k+'<span class="n">'+n+'</span></button>'}).join('')+
+    '<button class="pill names" id="names" aria-pressed="'+names+'" title="Show or hide the titles of entries (D)">details</button>'+
+    '<button class="pill" id="add" title="New entry (N)">+ add</button>';
+
+  if(!cursor||+cursor.slice(0,4)!==year)cursor=+today.slice(0,4)===year?today:first;
+  lines=split();
+  $('view').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===view)});
+  var B=$('board');B.style.setProperty('--cols',COLS);col=(B.clientWidth||1190)/COLS;rows=[];
+  B.innerHTML=lines.map(function(ln,i){
+    var items=rows[i]=layout(i),n=items.reduce(function(x,o){return Math.max(x,o.lane+1)},0),h='';
+    for(var c=1;c<=ln.n;c++){var own=owner(items,c),s=plus(ln.a,c-1),w=new Date(ts(s)).getUTCDay();
+      h+='<button class="day'+(w%6?'':' we')+(s<today?' past':s===today?' today':'')+(s<first||s>last?' out':'')+'"'+(own?' data-kind="'+own.kind+'"':'')+' data-d="'+s+
+        '" style="grid-column:'+c+'" tabindex="'+(s===cursor?0:-1)+'" title="'+DAYS[w]+' '+nice(s)+' · week '+week(s)+'">'+(+s.slice(8))+'</button>'}
+    for(;c<=COLS;c++)h+='<span class="day none" style="grid-column:'+c+'"></span>';
+    h+=items.map(function(o){return draw(o)}).join('');
+    return '<section class="line" aria-label="'+nice(ln.a)+' to '+nice(ln.z)+'" style="grid-template-rows:20px '+
+      (n?'repeat('+n+',18px) ':'')+'minmax('+(n?4:18)+'px,1fr)">'+h+'</section>'}).join('');
+  months();
+}
+// Each month name stands at the middle of its days, measured line by line, left to right.
+function months(){
+  var top=B.getBoundingClientRect().top,box=[].map.call(B.children,function(el){var b=el.getBoundingClientRect();return [b.top-top,b.height]});
+  function y(s,part){var i=lineOf(s),b=box[i];return b[0]+b[1]*(diff(lines[i].a,s)+part)/lines[i].n}
+  $('axis').innerHTML=MON.map(function(name,m){var a=mk(year,m,1),z=m<11?plus(mk(year,m+1,1),-1):mk(year,11,31);
+    return '<span class="m'+(today>=a&&today<=z?' now':'')+'" style="top:'+((y(a,0)+y(z,1))/2).toFixed(1)+'px">'+name+'</span>'}).join('')}
+function go(y){year=Math.min(2999,Math.max(1900,y));try{sessionStorage.setItem('years-year',year)}catch(e){}render()}
+
+// --- dragging: empty days make a new entry, an entry moves, its ends resize it. Works over month borders too.
+// drag = {mode:'new'|'move'|'from'|'to', a: day it started on, b: day it is on now, e: the entry, moved}
+var B=$('board'),drag=null,swallow=false;
+function dayAt(x,y){var el=document.elementsFromPoint(x,y).find(function(n){return n.matches('.day[data-d]')});return el&&el.dataset.d}
+function range(g){var e=g.e,n=diff(g.a,g.b);
+  if(g.mode==='move')return [plus(e.from,n),plus(e.to,n)];
+  if(g.mode==='from'){var f=plus(e.from,n);return [f<e.to?f:e.to,e.to]}   // an end never passes the other one: one day is the minimum
+  if(g.mode==='to'){var t=plus(e.to,n);return [e.from,t>e.from?t:e.from]}
+  return g.a<g.b?[g.a,g.b]:[g.b,g.a]}
+// New entry: the picked days light up. Existing entry: it is lifted out and a copy sits at the new dates.
+// Row heights are locked meanwhile, so the days stay still under the mouse.
+function lock(on){var ms=[].slice.call(B.querySelectorAll('.line')),hs=ms.map(function(el){return el.getBoundingClientRect().height});
+  ms.forEach(function(el,m){el.style.flex=on?'0 0 '+hs[m]+'px':'';el.style.minHeight=on?'0':''})}
+function mark(){var on=drag&&(drag.mode==='new'||drag.moved),v=on?range(drag):null,e=on&&drag.e;
+  B.querySelectorAll('.ghost').forEach(function(el){el.remove()});
+  B.querySelectorAll('.ent').forEach(function(el){el.classList.toggle('held',!!e&&el.dataset.id===e.id)});
+  B.querySelectorAll('.line').forEach(function(line,i){line.querySelectorAll('.day[data-d]').forEach(function(el,c){var d=el.dataset.d,own=owner(rows[i],c+1,e&&e.id);
+    if(own)el.dataset.kind=own.kind;else delete el.dataset.kind;
+    el.classList.toggle('sel',!!v&&!e&&d>=v[0]&&d<=v[1])})});
+  if(e){if(!document.documentElement.dataset.drag)lock(true);document.documentElement.dataset.drag=drag.mode;
+    var copy=Object.assign({},e,{from:v[0],to:v[1]});
+    B.querySelectorAll('.line').forEach(function(el,m){var o=seat(copy,m);if(!o)return;
+      o.lane=lane(o,rows[m].filter(function(p){return p.e.id!==e.id}));el.insertAdjacentHTML('beforeend',draw(o,' ghost'))})}
+  else if(document.documentElement.dataset.drag){delete document.documentElement.dataset.drag;lock(false)}
+  $('tip').hidden=!on||!drag.moved;if(v)$('tip').textContent=span({from:v[0],to:v[1]})}
+function tip(x,y){var t=$('tip');if(t.hidden)return;
+  t.style.left=Math.max(4,Math.min(x+14,innerWidth-t.offsetWidth-8))+'px';t.style.top=Math.min(y+20,innerHeight-t.offsetHeight-8)+'px'}
+function drop(){var g=drag;drag=null;mark();return g}
+B.addEventListener('pointerdown',function(ev){swallow=false;if(ev.button||ev.pointerType!=='mouse')return;
+  var el=ev.target.closest('.ent'),d=dayAt(ev.clientX,ev.clientY);if(!d)return;
+  if(!el){drag={mode:'new',a:d,b:d};return mark()}
+  var e=entries.find(function(x){return x.id===el.dataset.id}),g=ev.target.closest('.grip');
+  if(e)drag={mode:!g?'move':g.classList.contains('a')?'from':'to',a:d,b:d,e:e}});
+document.addEventListener('pointermove',function(ev){if(!drag)return;var d=dayAt(ev.clientX,ev.clientY);
+  if(d&&d!==drag.b){drag.b=d;drag.moved=true;mark()}tip(ev.clientX,ev.clientY)});
+document.addEventListener('pointerup',function(){if(!drag)return;
+  if(drag.mode==='new'){var n=drag;drag=null;$('tip').hidden=true;cursor=n.b;return edit(null,n.a,n.b)}
+  var g=drop();if(!g.moved)return;   // not moved: the click that follows opens it
+  swallow=true;var v=range(g),e=entries.find(function(x){return x.id===g.e.id});
+  if(e&&(e.from!==v[0]||e.to!==v[1])){e.from=v[0];e.to=v[1];save()}render()});
+document.addEventListener('pointercancel',function(){if(drag)drop()});
+document.addEventListener('keydown',function(ev){if(drag&&ev.key==='Escape'){swallow=true;drop()}});
+document.addEventListener('keydown',function(ev){if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||D.open||Q.open||drag)return;   // in the dialog the keys undo typing
+  var k=ev.key.toLowerCase();if(k!=='z'&&k!=='y')return;ev.preventDefault();undo(k==='y'||ev.shiftKey)});
+// a tap or the enter key plans a single day
+B.addEventListener('click',function(e){if(D.open)return;if(swallow&&e.detail){swallow=false;return}
+  var t=e.target.closest('.ent');if(t)return edit(t.dataset.id);
+  t=e.target.closest('.day[data-d]');if(t&&(e.detail===0||e.pointerType!=='mouse')){cursor=t.dataset.d;edit(null,cursor,cursor)}});
+// arrow keys walk through the days: left/right a day, up/down a line. They do so only once the days were entered
+// with tab (walk), otherwise they change the year: closing the dialog also puts the focus on a day.
+var walk=false,tabbed=false;
+document.addEventListener('keydown',function(e){tabbed=e.key==='Tab'},true);
+document.addEventListener('pointerdown',function(){walk=tabbed=false},true);
+B.addEventListener('focusin',function(e){if(tabbed&&e.target.closest('.day[data-d]'))walk=true});
+B.addEventListener('keydown',function(e){var el=e.target.closest('.day[data-d]');if(!el)return;var s=el.dataset.d,n;
+  if(!walk)return;
+  if(e.key==='ArrowLeft')n=plus(s,-1);else if(e.key==='ArrowRight')n=plus(s,1);
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){var up=e.key==='ArrowUp',i=lineOf(s),to=lines[i+(up?-1:1)];
+    n=to?plus(to.a,Math.min(diff(lines[i].a,s),to.n-1)):plus(s,up?-COLS:COLS)}else return;
+  e.preventDefault();cursor=n;if(+n.slice(0,4)!==year)go(+n.slice(0,4));else{el.tabIndex=-1}
+  el=B.querySelector('[data-d="'+n+'"]');if(el){el.tabIndex=0;el.focus()}});
+
+$('view').addEventListener('click',function(e){var t=e.target.closest('button');if(t)look(t.dataset.view)});
+function look(v){if(v===view)return;view=v;put('years-view',v);render()}
+function details(){names=!names;put('years-titles',names?null:'off');render()}
+$('prev').addEventListener('click',function(){go(year-1)});
+$('next').addEventListener('click',function(){go(year+1)});
+// left, up or page up = previous year, right, down or page down = next year, n = new entry, t = this year, at today, m = months, g = grid, d = details.
+// Where the window is too narrow for the year, left and right scroll it by a week instead.
+document.addEventListener('keydown',function(ev){if(ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||D.open||Q.open||drag)return;
+  var k=ev.key.toLowerCase(),on=B.contains(document.activeElement),el=document.querySelector('.scroll');
+  if((k==='arrowleft'||k==='arrowright')&&el.scrollWidth>el.clientWidth+1){ev.preventDefault();return el.scrollBy({left:(k==='arrowleft'?-7:7)*col,behavior:'smooth'})}
+  if(k==='n'){ev.preventDefault();return edit(null,cursor,cursor)}   // or the n would land in the title
+  if(/^(arrowleft|arrowup|pageup)$/.test(k))go(year-1);else if(/^(arrowright|arrowdown|pagedown)$/.test(k))go(year+1);else if(k==='m')look('months');else if(k==='g')look('grid');else if(k==='d')details();
+  else if(k==='t'){cursor=now();go(+cursor.slice(0,4))}else return;
+  ev.preventDefault();
+  if(k==='t'&&(el=B.querySelector('.today')))el.scrollIntoView({block:'nearest',inline:'center'});
+  if(on&&(el=B.querySelector('.day[tabindex="0"]')))el.focus({preventScroll:true})});
+$('filters').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+  if(t.id==='add')return edit(null,cursor,cursor);
+  if(t.id==='names'){details();return $('names').focus()}
+  var k=t.dataset.kind;only.has(k)?only.delete(k):only.add(k);put('years-filter',only.size?Array.from(only).join():null);render();$('filters').querySelector('[data-kind="'+k+'"]').focus()});
+
+// --- a question in the page's own look: resolves to true for yes, false for cancel, escape or a click beside it. Without a yes it only tells.
+var Q=$('ask');
+function ask(t,yes,more){return new Promise(function(res){
+  Q.innerHTML='<form class="dl" method="dialog"><h2 id="ask-t">'+esc(t)+'</h2>'+(more?'<p>'+esc(more)+'</p>':'')+
+    '<div class="ftr"><span class="grow"></span>'+(yes?'<button value="">cancel</button>':'')+'<button class="pill" value="yes" autofocus>'+esc(yes||'ok')+'</button></div></form>';
+  Q.returnValue='';Q.onclose=function(){res(Q.returnValue==='yes')};Q.showModal()})}
+Q.addEventListener('pointerdown',function(e){if(e.target===Q)Q.close('')});
+
+// --- detail dialog
+var D=$('dlg'),open=null,kind='project',changed=false;
+function edit(id,a,z){
+  var e=id&&entries.find(function(x){return x.id===id});if(id&&!e)return;
+  e=e||{title:'',kind:kind,from:a<z?a:z,to:a<z?z:a,note:''};open=id||null;kind=e.kind;changed=false;
+  D.innerHTML='<form class="dl"><div class="hd"><span id="len"></span><span class="grow"></span><button type="button" id="close">✕ close</button></div>'+
+    '<input class="dt" id="f-title" value="'+esc(e.title)+'" placeholder="What are you planning?" aria-label="Title" autocomplete="off" required>'+
+    '<div class="fld"><span class="lbl">kind</span><div class="pills" id="kinds">'+KINDS.map(function(k){
+      return '<button type="button" class="pill" data-kind="'+k+'" aria-pressed="'+(k===kind)+'"><span class="k"></span>'+k+'</button>'}).join('')+'</div></div>'+
+    '<div class="grid2"><div class="fld"><label class="lbl" for="f-from">from</label><input type="date" id="f-from" min="1900-01-01" max="2999-12-31" value="'+e.from+'" required></div>'+
+    '<div class="fld"><label class="lbl" for="f-to">to</label><input type="date" id="f-to" min="1900-01-01" max="2999-12-31" value="'+e.to+'" required></div></div>'+
+    '<div class="fld"><label class="lbl" for="f-note">note</label><textarea id="f-note" rows="2">'+esc(e.note)+'</textarea></div>'+
+    '<div class="ftr">'+(id?'<button type="button" id="del">delete</button>':'')+'<span class="grow"></span><button class="pill">'+(id?'save':'add')+'</button></div></form>';
+  count();D.showModal();var f=$('f-title');f.focus();f.setSelectionRange(f.value.length,f.value.length)}
+function count(){var a=$('f-from').value,z=$('f-to').value,n=valid(a)&&valid(z)?Math.abs(diff(a,z))+1:0;$('len').textContent=n?n+(n===1?' day':' days'):''}
+D.addEventListener('input',function(){changed=true;count()});
+D.addEventListener('submit',function(ev){ev.preventDefault();
+  var e=clean([{id:open||uid(),title:$('f-title').value,kind:kind,from:$('f-from').value,to:$('f-to').value,note:$('f-note').value}])[0];
+  if(!e){$('f-title').value='';$('f-title').reportValidity();return}
+  entries=entries.filter(function(x){return x.id!==e.id}).concat(e);save();D.close()});
+D.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+  if(t.id==='close')D.close();
+  else if(t.dataset.kind){kind=t.dataset.kind;changed=true;$('kinds').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===t)})}
+  else if(t.id==='del'){var e0=entries.find(function(x){return x.id===open});
+    if(e0)ask('Delete “'+e0.title+'”?','delete',span(e0)).then(function(ok){if(!ok)return;
+      entries=entries.filter(function(x){return x.id!==e0.id});save();D.close()})}});
+// a click beside the dialog closes it, unless that would throw away typing
+D.addEventListener('pointerdown',function(e){if(e.target===D&&!changed)D.close()});
+D.addEventListener('close',function(){open=null;render();var el=B.querySelector('.day[tabindex="0"]');if(el)el.focus({preventScroll:true})});
+
+// --- export / import
+$('exp').addEventListener('click',function(){var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'years',v:1,exported:new Date().toISOString(),entries:entries},null,2)],{type:'application/json'}));
+  a.download='years-'+now()+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)});
+$('imp').addEventListener('click',function(){$('file').click()});
+$('file').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){
+  var j=JSON.parse(t),v=Array.isArray(j)?j:j&&j.entries;if(!Array.isArray(v))throw new Error('no entries in it');
+  var ok=clean(v),bad=v.length-ok.length;
+  return ask('Replace your '+entries.length+' entries with '+ok.length+' from the file?','replace',bad?bad+' could not be read and will be left out.':'').then(function(y){
+    if(y){entries=ok;save();render()}})
+}).catch(function(err){ask('Could not read that file','',err.message)})});
+
+// another tab changed something, the window changed size, or a new day began
+addEventListener('storage',function(e){if(e.key===KEY){entries=load();known=snap();if(!D.open)render()}});
+var rz;addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(!D.open&&!drag)render()},120)});
+addEventListener('focus',function(){if(now()!==today&&!D.open&&!drag)render()});
+known=snap();render();
+if(document.fonts)document.fonts.load('500 12px "Instrument Sans"').then(function(){if(!D.open&&!drag)render()}).catch(function(){});
+})();
+</script>
+</body>
+</html>
