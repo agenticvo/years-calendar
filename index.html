@@ -64,7 +64,7 @@ border:1px solid var(--rule);border-radius:999px;padding:7px 14px}
 .filters .names{margin-left:auto}
 /* the pen of a category takes the place of its number under the mouse; without a mouse it stands beside it */
 .cat{position:relative;display:flex}
-.cat .pen{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:999px;color:var(--dim);font-size:13px;line-height:1;opacity:0}
+.cat .pen{position:absolute;right:5px;top:50%;transform:translateY(-50%) scaleX(-1);width:26px;height:26px;border-radius:999px;color:var(--dim);font-size:13px;line-height:1;opacity:0}
 .cat .pen:hover{color:var(--accent)}
 .cat:hover .pen,.cat .pen:focus-visible{opacity:1}
 .cat:hover .n,.cat:has(.pen:focus-visible) .n{visibility:hidden}
