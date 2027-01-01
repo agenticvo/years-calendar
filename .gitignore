@@ -2,3 +2,4 @@
 years-*.json
 years.json
 .vercel
+.env*

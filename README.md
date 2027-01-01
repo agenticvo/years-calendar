@@ -2,6 +2,8 @@
 
 Plan a whole year on one page: trips, projects, courses, holidays.
 
+Open it: https://years-calendar.vercel.app
+
 - Drag across days to plan something, drag an entry to move it, pull its ends to resize it, click it to edit. On a touch screen, tap a day.
 - Two views: one line per month, or a grid with the weekends under each other.
 - Light and dark, undo and redo, filter by kind.
