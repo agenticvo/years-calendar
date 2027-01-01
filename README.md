@@ -6,7 +6,8 @@ Open it: https://years-calendar.vercel.app
 
 - Drag across days to plan something, drag an entry to move it, pull its ends to resize it, click it to edit. On a touch screen, tap a day.
 - Two views: one line per month, or a grid with the weekends under each other.
-- Light and dark, undo and redo, filter by kind.
+- Light and dark, undo and redo, filter by category.
+- Make your own categories with **+ category**: a name and a colour. The pen on a category changes or deletes it.
 
 ## Your data
 

@@ -16,12 +16,14 @@ document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(pr
 --mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;--gut:32px;--gap:0px;
 color-scheme:light;--bg:oklch(0.97 0.004 60);--panel:oklch(0.94 0.008 60);--panel2:oklch(0.895 0.011 60);--text:oklch(0.24 0.008 60);
 --dim:oklch(0.46 0.01 60);--faint:oklch(0.62 0.01 60);--rule:oklch(0.87 0.006 60);--accent:oklch(0.58 0.14 35);--pos:oklch(0.52 0.13 150);--warn:oklch(0.64 0.14 85);
-/* the table: weekday, weekend, weekend of a neighbouring year; colours of personal and holidays; how strong an entry colours its days and its bar */
---cell:oklch(0.99 0.002 60);--we:oklch(0.94 0.008 60);--outwe:oklch(0.952 0.006 60);--personal:oklch(0.74 0.15 90);--holidays:oklch(0.55 0.16 255);
+/* the table: weekday, weekend, weekend of a neighbouring year; colours to pick for categories; how strong an entry colours its days and its bar */
+--cell:oklch(0.99 0.002 60);--we:oklch(0.94 0.008 60);--outwe:oklch(0.952 0.006 60);
+--k-red:var(--accent);--k-yellow:oklch(0.74 0.15 90);--k-green:var(--pos);--k-teal:oklch(0.62 0.1 200);--k-blue:oklch(0.55 0.16 255);--k-violet:oklch(0.54 0.18 300);--k-pink:oklch(0.64 0.19 355);--k-grey:var(--dim);
 --tint:30%;--tinthover:42%;--bar:62%;--barhover:74%;--ontint:var(--dim)}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0c0b0b;--panel:#161414;--panel2:#1d1a1a;--text:oklch(0.94 0.008 60);--dim:oklch(0.66 0.012 60);
 --faint:oklch(0.54 0.012 60);--rule:oklch(0.27 0.008 60);--accent:oklch(0.69 0.135 35);--pos:oklch(0.76 0.13 150);--warn:oklch(0.87 0.16 95);
---cell:oklch(0.21 0.006 60);--we:oklch(0.165 0.005 60);--outwe:oklch(0.125 0.004 60);--personal:oklch(0.8 0.14 90);--holidays:oklch(0.7 0.14 250);
+--cell:oklch(0.21 0.006 60);--we:oklch(0.165 0.005 60);--outwe:oklch(0.125 0.004 60);
+--k-yellow:oklch(0.8 0.14 90);--k-teal:oklch(0.76 0.1 200);--k-blue:oklch(0.7 0.14 250);--k-violet:oklch(0.7 0.15 300);--k-pink:oklch(0.74 0.16 355);
 --tint:24%;--tinthover:34%;--bar:48%;--barhover:60%;--ontint:oklch(0.82 0.01 60)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
@@ -60,11 +62,18 @@ border:1px solid var(--rule);border-radius:999px;padding:7px 14px}
 .pill .k{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:9px}
 .pill .n{color:var(--faint);margin-left:6px;letter-spacing:.04em}
 .filters .names{margin-left:auto}
-[data-kind="project"]{--c:var(--accent)}
-[data-kind="personal"]{--c:var(--personal)}
-[data-kind="course"]{--c:var(--pos)}
-[data-kind="special"]{--c:var(--dim)}
-[data-kind="holidays"]{--c:var(--holidays)}
+/* the pen of a category takes the place of its number under the mouse; without a mouse it stands beside it */
+.cat{position:relative;display:flex}
+.cat .pen{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:999px;color:var(--dim);font-size:13px;line-height:1;opacity:0}
+.cat .pen:hover{color:var(--accent)}
+.cat:hover .pen,.cat .pen:focus-visible{opacity:1}
+.cat:hover .n,.cat:has(.pen:focus-visible) .n{visibility:hidden}
+@media (hover:none){.cat .pill{padding-right:36px}.cat .pen{opacity:1}.cat:hover .n{visibility:visible}}
+.pill.new{border-style:dashed}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;padding:4px}
+.swatches input{appearance:none;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:var(--c);cursor:pointer}
+.swatches input:hover{box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--dim)}
+.swatches input:checked{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--text)}
 /* the year */
 .year{flex:1;display:flex}
 .lines{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -116,8 +125,8 @@ html[data-drag="from"] *,html[data-drag="to"] *{cursor:ew-resize!important}
 /* detail */
 dialog{border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--text);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
 dialog::backdrop{background:color-mix(in oklch,var(--bg) 70%,transparent);backdrop-filter:blur(3px)}
-#ask{width:min(400px,calc(100vw - 24px))}
-#dlg[open]~#ask::backdrop{background:color-mix(in oklch,var(--bg) 50%,transparent);backdrop-filter:none}   /* over the entry dialog, which has dimmed the page already */
+#ask,#cat{width:min(400px,calc(100vw - 24px))}
+#dlg[open]~#ask::backdrop,#cat[open]~#ask::backdrop{background:color-mix(in oklch,var(--bg) 50%,transparent);backdrop-filter:none}   /* over the entry dialog, which has dimmed the page already */
 #ask h2{margin:0;font-size:18px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
 #ask p{margin:0;color:var(--dim);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .dl{padding:24px 28px 22px;display:flex;flex-direction:column;gap:18px}
@@ -132,9 +141,9 @@ dialog::backdrop{background:color-mix(in oklch,var(--bg) 70%,transparent);backdr
 .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pills .pill{padding:5px 11px;font-size:11px}
-.fld input,.fld textarea{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45;resize:vertical}
+.fld input:not([type=radio]),.fld textarea{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45;resize:vertical}
 .fld input[type=date]{font-family:var(--mono);font-size:14px}
-.fld input:focus,.fld textarea:focus{outline:0;border-color:var(--accent)}
+.fld input:not([type=radio]):focus,.fld textarea:focus{outline:0;border-color:var(--accent)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 /* footer */
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);line-height:1.6}
@@ -152,6 +161,7 @@ dialog::backdrop{background:color-mix(in oklch,var(--bg) 70%,transparent);backdr
 @media (max-width:760px){.head{grid-template-columns:1fr}.seg{grid-area:auto}.yr{justify-content:space-between}:root{--gut:16px}.head h1{font-size:22px}.yr b{font-size:34px}.dl{padding:20px 18px}.filters .names{margin-left:0}}
 .scroll{flex:1;display:flex;flex-direction:column}
 </style>
+<style id="kindcss"></style>
 </head>
 <body>
 <main>
@@ -172,7 +182,7 @@ dialog::backdrop{background:color-mix(in oklch,var(--bg) 70%,transparent);backdr
     </div>
   </header>
   <p class="note" id="note" hidden></p>
-  <nav class="filters" id="filters" aria-label="Filter by kind"></nav>
+  <nav class="filters" id="filters" aria-label="Filter by category"></nav>
   <div class="scroll"><div class="year"><div class="axis" id="axis" aria-hidden="true"></div><div class="lines" id="board"></div></div></div>
   <footer class="foot">
     <span>drag across days to plan something · drag an entry to move it, its ends to resize it · click to edit · ctrl+z to undo</span>
@@ -186,6 +196,7 @@ dialog::backdrop{background:color-mix(in oklch,var(--bg) 70%,transparent);backdr
 </main>
 <div class="tip" id="tip" hidden></div>
 <dialog id="dlg" aria-label="Entry"></dialog>
+<dialog id="cat" aria-label="Category"></dialog>
 <dialog id="ask" aria-labelledby="ask-t"></dialog>
 <script>
 (function(){
@@ -200,7 +211,8 @@ document.getElementById('theme').addEventListener('click',function(){var t=r.dat
 
 (function(){
 // An entry = {id,title,kind,from,to,note}. from/to are 'YYYY-MM-DD', both inclusive, and may cross months and years.
-var KINDS=['project','personal','course','special','holidays'],KEY='years-data';
+// kind = the id of a category {id,name,color}. color is one of COLORS, each has a light and a dark tone (--k-…).
+var COLORS='red yellow green teal blue violet pink grey'.split(' '),KEY='years-data',KINDKEY='years-kinds',kinds=[];
 var MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),
     DAYS='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
 var $=function(id){return document.getElementById(id)};
@@ -219,34 +231,53 @@ function uid(){return 'y'+Date.now().toString(36)+Math.random().toString(36).sli
 // --- storage: the entries stay in this browser (localStorage) and are never sent anywhere
 function note(t){$('note').textContent=t||'';$('note').hidden=!t}
 function clean(list){return list.filter(function(e){return e&&valid(e.from)&&valid(e.to)&&String(e.title||'').trim()}).map(function(e){
-  return {id:String(e.id||uid()),title:String(e.title).trim(),kind:KINDS.indexOf(e.kind)<0?'special':e.kind,
+  return {id:String(e.id||uid()),title:String(e.title).trim(),kind:String(e.kind||''),
     from:e.from<e.to?e.from:e.to,to:e.from<e.to?e.to:e.from,note:String(e.note||'')}})}
-function load(){var raw=null;try{raw=localStorage.getItem(KEY);return raw?clean(JSON.parse(raw)):[]}catch(e){
+function cleanKinds(list){var ids=new Set();return (Array.isArray(list)?list:[]).filter(function(k){
+  return k&&KID.test(k.id)&&String(k.name||'').trim()&&!ids.has(k.id)&&ids.add(k.id)}).map(function(k){
+  return {id:k.id,name:String(k.name).trim().slice(0,30),color:COLORS.indexOf(k.color)<0?'grey':k.color}})}
+// Entries from before there were own categories, or from such a file: the kinds they use become categories.
+var KID=/^[\w-]{1,40}$/,OLD={personal:'yellow',course:'green',special:'grey',holidays:'blue'};
+function hasKind(id){return kinds.some(function(k){return k.id===id})}
+function free(){return COLORS.find(function(c){return !kinds.some(function(k){return k.color===c})})||COLORS[kinds.length%COLORS.length]}
+function adopt(list){if(!kinds.length)kinds=[{id:'project',name:'project',color:'red'}];
+  list.forEach(function(e){if(hasKind(e.kind))return;
+    if(KID.test(e.kind))kinds=kinds.concat({id:e.kind,name:e.kind.slice(0,30),color:COLORS.indexOf(OLD[e.kind])<0?free():OLD[e.kind]});else e.kind=kinds[0].id});
+  return list}
+function load(){var raw=null;
+  try{kinds=cleanKinds(JSON.parse(localStorage.getItem(KINDKEY)))}catch(e){kinds=[]}
+  try{raw=localStorage.getItem(KEY);return adopt(raw?clean(JSON.parse(raw)):[])}catch(e){
+  adopt([]);
   if(raw)try{localStorage.setItem(KEY+'-unreadable',raw)}catch(x){}
   note('Could not read the saved entries.'+(raw?' A copy was kept in this browser as “'+KEY+'-unreadable”.':''));return []}}
-function keep(){known=snap();try{localStorage.setItem(KEY,JSON.stringify(entries));note('')}catch(e){note('This browser did not save the change. Use export to keep a copy.')}}
+function keep(){known=snap();try{localStorage.setItem(KINDKEY,JSON.stringify(kinds));localStorage.setItem(KEY,JSON.stringify(entries));note('')}catch(e){note('This browser did not save the change. Use export to keep a copy.')}}
 function save(){var s=step(known,snap());if(s){done.push(s);if(done.length>100)done.shift();undone=[]}store()}
 function store(){keep()}
 
-// --- undo: a step holds only the entries it changed, as [before, after] by id, so taking it back leaves changes from elsewhere alone
+// --- undo: a step holds only the entries it changed (and all categories, if one of them did), as [before, after] by id, so taking it back leaves changes from elsewhere alone
 var known={},done=[],undone=[];   // known = the entries as last kept, to see what a save changes
-function snap(){var m={};entries.forEach(function(e){m[e.id]=JSON.stringify(e)});return m}
+function snap(){var m={'#kinds':JSON.stringify(kinds)};entries.forEach(function(e){m[e.id]=JSON.stringify(e)});return m}
 function step(a,b){var s={};Object.keys(Object.assign({},a,b)).forEach(function(id){if(a[id]!==b[id])s[id]=[a[id],b[id]]});return Object.keys(s).length?s:null}
 function undo(redo){
   var s=(redo?undone:done).pop();if(!s)return;
   (redo?done:undone).push(s);
   var want=redo?1:0,cur=snap(),back=null,first=mk(year,0,1),last=mk(year,11,31);
   Object.keys(s).forEach(function(id){if(cur[id]!==s[id][1-want])return;   // changed elsewhere since: stays as it is
-    var e=s[id][want]&&JSON.parse(s[id][want]);
+    var e=s[id][want]&&JSON.parse(s[id][want]);if(id==='#kinds'){kinds=e;return}
     entries=entries.filter(function(x){return x.id!==id});if(e){entries.push(e);back=back||e}});
-  store();
+  settle();store();
   if(back&&(back.from>last||back.to<first))go(+back.from.slice(0,4));else render();
   var el=back&&B.querySelector('.ent[data-id="'+CSS.escape(back.id)+'"]');if(el)el.focus()}
+
+// after categories went away: no entry, no filter and no new entry may still use them
+function settle(){entries.forEach(function(e){if(!hasKind(e.kind))e.kind=kinds[0].id});
+  only.forEach(function(k){if(!hasKind(k))only.delete(k)});keepFilter();if(!hasKind(kind))kind=kinds[0].id}
+function keepFilter(){put('years-filter',only.size?Array.from(only).join():null)}
 
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function put(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 
-var entries=load(),today=now(),only=new Set((get('years-filter')||'').split(',').filter(function(k){return KINDS.indexOf(k)>=0})),cursor=null,names=get('years-titles')!=='off';
+var entries=load(),today=now(),only=new Set((get('years-filter')||'').split(',').filter(hasKind)),cursor=null,names=get('years-titles')!=='off';
 // opens on this year; from December on, next year is the one being planned. A reload stays where you were.
 var year=+today.slice(0,4)+(today.slice(5,7)==='12'?1:0);
 try{year=+sessionStorage.getItem('years-year')||year}catch(e){}
@@ -298,9 +329,12 @@ function render(){
   $('year').textContent=year;
   $('sync').textContent=today<first?total+' days · starts in '+diff(today,first)+(diff(today,first)===1?' day':' days'):today>last?total+' days · done':
     'day '+(diff(first,today)+1)+' of '+total+' · week '+week(today)+' · '+diff(today,last)+' left';
-  $('filters').innerHTML=KINDS.map(function(k){
-    var n=entries.filter(function(e){return e.kind===k&&e.from<=last&&e.to>=first}).length;
-    return '<button class="pill" data-kind="'+k+'" aria-pressed="'+only.has(k)+'"><span class="k"></span>'+k+'<span class="n">'+n+'</span></button>'}).join('')+
+  $('kindcss').textContent=kinds.map(function(k){return '[data-kind="'+k.id+'"]{--c:var(--k-'+k.color+')}'}).join('');
+  $('filters').innerHTML=kinds.map(function(k){
+    var n=entries.filter(function(e){return e.kind===k.id&&e.from<=last&&e.to>=first}).length;
+    return '<span class="cat"><button class="pill" data-kind="'+k.id+'" aria-pressed="'+only.has(k.id)+'"><span class="k"></span>'+esc(k.name)+'<span class="n">'+n+'</span></button>'+
+      '<button class="pen" data-edit="'+k.id+'" aria-label="Edit category '+esc(k.name)+'" title="Edit category">✎</button></span>'}).join('')+
+    '<button class="pill new" id="addkind" title="New category">+ category</button>'+
     '<button class="pill names" id="names" aria-pressed="'+names+'" title="Show or hide the titles of entries (D)">details</button>'+
     '<button class="pill" id="add" title="New entry (N)">+ add</button>';
 
@@ -369,7 +403,7 @@ document.addEventListener('pointerup',function(){if(!drag)return;
   if(e&&(e.from!==v[0]||e.to!==v[1])){e.from=v[0];e.to=v[1];save()}render()});
 document.addEventListener('pointercancel',function(){if(drag)drop()});
 document.addEventListener('keydown',function(ev){if(drag&&ev.key==='Escape'){swallow=true;drop()}});
-document.addEventListener('keydown',function(ev){if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||D.open||Q.open||drag)return;   // in the dialog the keys undo typing
+document.addEventListener('keydown',function(ev){if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||D.open||Q.open||C.open||drag)return;   // in the dialog the keys undo typing
   var k=ev.key.toLowerCase();if(k!=='z'&&k!=='y')return;ev.preventDefault();undo(k==='y'||ev.shiftKey)});
 // a tap or the enter key plans a single day
 B.addEventListener('click',function(e){if(D.open)return;if(swallow&&e.detail){swallow=false;return}
@@ -396,7 +430,7 @@ $('prev').addEventListener('click',function(){go(year-1)});
 $('next').addEventListener('click',function(){go(year+1)});
 // left, up or page up = previous year, right, down or page down = next year, n = new entry, t = this year, at today, m = months, g = grid, d = details.
 // Where the window is too narrow for the year, left and right scroll it by a week instead.
-document.addEventListener('keydown',function(ev){if(ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||D.open||Q.open||drag)return;
+document.addEventListener('keydown',function(ev){if(ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||D.open||Q.open||C.open||drag)return;
   var k=ev.key.toLowerCase(),on=B.contains(document.activeElement),el=document.querySelector('.scroll');
   if((k==='arrowleft'||k==='arrowright')&&el.scrollWidth>el.clientWidth+1){ev.preventDefault();return el.scrollBy({left:(k==='arrowleft'?-7:7)*col,behavior:'smooth'})}
   if(k==='n'){ev.preventDefault();return edit(null,cursor,cursor)}   // or the n would land in the title
@@ -408,7 +442,9 @@ document.addEventListener('keydown',function(ev){if(ev.defaultPrevented||ev.ctrl
 $('filters').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
   if(t.id==='add')return edit(null,cursor,cursor);
   if(t.id==='names'){details();return $('names').focus()}
-  var k=t.dataset.kind;only.has(k)?only.delete(k):only.add(k);put('years-filter',only.size?Array.from(only).join():null);render();$('filters').querySelector('[data-kind="'+k+'"]').focus()});
+  if(t.id==='addkind')return category();
+  if(t.dataset.edit)return category(t.dataset.edit);
+  var k=t.dataset.kind;only.has(k)?only.delete(k):only.add(k);keepFilter();render();$('filters').querySelector('[data-kind="'+k+'"]').focus()});
 
 // --- a question in the page's own look: resolves to true for yes, false for cancel, escape or a click beside it. Without a yes it only tells.
 var Q=$('ask');
@@ -419,14 +455,14 @@ function ask(t,yes,more){return new Promise(function(res){
 Q.addEventListener('pointerdown',function(e){if(e.target===Q)Q.close('')});
 
 // --- detail dialog
-var D=$('dlg'),open=null,kind='project',changed=false;
+var D=$('dlg'),open=null,kind=kinds[0].id,changed=false;
 function edit(id,a,z){
   var e=id&&entries.find(function(x){return x.id===id});if(id&&!e)return;
   e=e||{title:'',kind:kind,from:a<z?a:z,to:a<z?z:a,note:''};open=id||null;kind=e.kind;changed=false;
   D.innerHTML='<form class="dl"><div class="hd"><span id="len"></span><span class="grow"></span><button type="button" id="close">✕ close</button></div>'+
     '<input class="dt" id="f-title" value="'+esc(e.title)+'" placeholder="What are you planning?" aria-label="Title" autocomplete="off" required>'+
-    '<div class="fld"><span class="lbl">kind</span><div class="pills" id="kinds">'+KINDS.map(function(k){
-      return '<button type="button" class="pill" data-kind="'+k+'" aria-pressed="'+(k===kind)+'"><span class="k"></span>'+k+'</button>'}).join('')+'</div></div>'+
+    '<div class="fld"><span class="lbl">category</span><div class="pills" id="kinds">'+kinds.map(function(k){
+      return '<button type="button" class="pill" data-kind="'+k.id+'" aria-pressed="'+(k.id===kind)+'"><span class="k"></span>'+esc(k.name)+'</button>'}).join('')+'</div></div>'+
     '<div class="grid2"><div class="fld"><label class="lbl" for="f-from">from</label><input type="date" id="f-from" min="1900-01-01" max="2999-12-31" value="'+e.from+'" required></div>'+
     '<div class="fld"><label class="lbl" for="f-to">to</label><input type="date" id="f-to" min="1900-01-01" max="2999-12-31" value="'+e.to+'" required></div></div>'+
     '<div class="fld"><label class="lbl" for="f-note">note</label><textarea id="f-note" rows="2">'+esc(e.note)+'</textarea></div>'+
@@ -448,20 +484,48 @@ D.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)re
 D.addEventListener('pointerdown',function(e){if(e.target===D&&!changed)D.close()});
 D.addEventListener('close',function(){open=null;render();var el=B.querySelector('.day[tabindex="0"]');if(el)el.focus({preventScroll:true})});
 
+// --- category popup: a name and a colour. Deleting one moves its entries to the first one left, the last one stays.
+var C=$('cat'),openKind=null;
+function category(id){
+  var k=kinds.find(function(x){return x.id===id});openKind=k?k.id:null;
+  var color=k?k.color:free();
+  C.innerHTML='<form class="dl"><div class="hd"><span>'+(k?'edit':'new')+' category</span><span class="grow"></span><button type="button" id="c-close">✕ close</button></div>'+
+    '<input class="dt" id="c-name" value="'+esc(k?k.name:'')+'" placeholder="Name" aria-label="Name" maxlength="30" autocomplete="off" required>'+
+    '<div class="fld"><span class="lbl">colour</span><div class="swatches" role="radiogroup" aria-label="Colour">'+COLORS.map(function(c){
+      return '<input type="radio" name="color" value="'+c+'" aria-label="'+c+'" title="'+c+'" style="--c:var(--k-'+c+')"'+(c===color?' checked':'')+'>'}).join('')+'</div></div>'+
+    '<div class="ftr">'+(k&&kinds.length>1?'<button type="button" id="c-del">delete</button>':'')+'<span class="grow"></span><button class="pill">'+(k?'save':'add')+'</button></div></form>';
+  C.showModal();var f=$('c-name');f.focus();f.setSelectionRange(f.value.length,f.value.length)}
+C.addEventListener('input',function(e){if(e.target.id==='c-name')e.target.setCustomValidity('')});
+C.addEventListener('submit',function(ev){ev.preventDefault();
+  var f=$('c-name'),name=f.value.trim(),color=C.querySelector('[name=color]:checked').value;
+  var bad=!name?'Please enter a name.':kinds.some(function(k){return k.id!==openKind&&k.name.toLowerCase()===name.toLowerCase()})?'There is already a category with this name.':'';
+  if(bad){f.setCustomValidity(bad);f.reportValidity();return}
+  if(hasKind(openKind))kinds=kinds.map(function(k){return k.id===openKind?{id:k.id,name:name,color:color}:k});
+  else{kind=uid();kinds=kinds.concat({id:kind,name:name,color:color})}   // the next new entry starts with it
+  save();C.close()});
+C.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+  if(t.id==='c-close')return C.close();
+  if(t.id!=='c-del')return;
+  var k=kinds.find(function(x){return x.id===openKind}),n=entries.filter(function(x){return x.kind===openKind}).length,to=kinds.find(function(x){return x.id!==openKind});
+  if(k&&to)ask('Delete the category “'+k.name+'”?','delete',n?(n===1?'Its entry moves':'Its '+n+' entries move')+' to “'+to.name+'”.':'').then(function(ok){if(!ok)return;
+    kinds=kinds.filter(function(x){return x.id!==k.id});settle();save();C.close()})});
+C.addEventListener('pointerdown',function(e){if(e.target===C&&$('c-name').value===$('c-name').defaultValue)C.close()});
+C.addEventListener('close',function(){render();$('addkind').focus({preventScroll:true})});
+
 // --- export / import
 $('exp').addEventListener('click',function(){var a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'years',v:1,exported:new Date().toISOString(),entries:entries},null,2)],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'years',v:1,exported:new Date().toISOString(),kinds:kinds,entries:entries},null,2)],{type:'application/json'}));
   a.download='years-'+now()+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)});
 $('imp').addEventListener('click',function(){$('file').click()});
 $('file').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){
   var j=JSON.parse(t),v=Array.isArray(j)?j:j&&j.entries;if(!Array.isArray(v))throw new Error('no entries in it');
   var ok=clean(v),bad=v.length-ok.length;
   return ask('Replace your '+entries.length+' entries with '+ok.length+' from the file?','replace',bad?bad+' could not be read and will be left out.':'').then(function(y){
-    if(y){entries=ok;save();render()}})
+    if(y){var own=cleanKinds(j.kinds);if(own.length)kinds=own;entries=adopt(ok);settle();save();render()}})
 }).catch(function(err){ask('Could not read that file','',err.message)})});
 
 // another tab changed something, the window changed size, or a new day began
-addEventListener('storage',function(e){if(e.key===KEY){entries=load();known=snap();if(!D.open)render()}});
+addEventListener('storage',function(e){if(e.key===KEY||e.key===KINDKEY){entries=load();settle();known=snap();if(!D.open)render()}});
 var rz;addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(!D.open&&!drag)render()},120)});
 addEventListener('focus',function(){if(now()!==today&&!D.open&&!drag)render()});
 known=snap();render();
